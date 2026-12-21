@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#070b18">
+  <title>Weather Dashboard — Live conditions, hourly charts &amp; 7-day forecast</title>
+  <meta name="description" content="A fast, private weather dashboard with live conditions, interactive hourly charts, air quality, UV index, sunrise/sunset and a 7-day forecast. No API key, no account, no tracking.">
+  <link rel="canonical" href="https://asamullahesafzai.github.io/weather-dashboard/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Weather Dashboard — live weather, beautifully detailed">
+  <meta property="og:description" content="Live conditions, interactive hourly charts, air quality and a 7-day forecast — all in your browser.">
+  <meta property="og:url" content="https://asamullahesafzai.github.io/weather-dashboard/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Weather Dashboard",
+        "url": "https://asamullahesafzai.github.io/weather-dashboard/",
+        "description": "Live weather conditions, hourly charts, air quality and 7-day forecast."
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Weather Dashboard",
+        "url": "https://asamullahesafzai.github.io/weather-dashboard/",
+        "applicationCategory": "WeatherApplication",
+        "operatingSystem": "Any modern browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body data-weather="clear" data-day="day" data-loading="true">
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Weather Dashboard home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 25h13a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0-2 10Z" fill="currentColor" opacity=".9"/></svg>
+      </span>
+      <span class="brand-text">weather<span>dashboard</span></span>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="segmented" role="group" aria-label="Temperature unit">
+        <button type="button" class="seg-btn is-active" data-unit="c" aria-pressed="true">°C</button>
+        <button type="button" class="seg-btn" data-unit="f" aria-pressed="false">°F</button>
+      </div>
+      <div class="segmented compact" role="group" aria-label="Wind speed unit">
+        <button type="button" class="seg-btn is-active" data-wind="kmh" aria-pressed="true">km/h</button>
+        <button type="button" class="seg-btn" data-wind="mph" aria-pressed="false">mph</button>
+      </div>
+      <button type="button" id="refreshBtn" class="icon-btn" title="Refresh live data" aria-label="Refresh live data">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.1M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" id="shareBtn" class="icon-btn" title="Copy shareable link" aria-label="Copy shareable link">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="18" cy="5" r="3" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="3" stroke="currentColor" stroke-width="2"/><path d="m8.7 10.6 6.6-3.9M8.7 13.4l6.6 3.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="searchbar" aria-label="Find a location">
+    <div class="search-field">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="search" placeholder="Search any city…" autocomplete="off" spellcheck="false" aria-label="City name" aria-controls="suggestions" aria-expanded="false">
+      <div id="suggestions" class="suggestions" role="listbox" hidden></div>
+    </div>
+    <button type="button" id="locateBtn" class="locate-btn">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>My location</span>
+    </button>
+  </section>
+
+  <div id="favorites" class="favorites" aria-label="Saved places"></div>
+
+  <main class="wrap">
+    <div id="errorPanel" class="error-panel" role="alert" hidden>
+      <div>
+        <strong>Could not load live data.</strong>
+        <span id="errorText">Check your connection and try again.</span>
+      </div>
+      <button type="button" id="retryBtn" class="small-btn">Retry</button>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <section class="hero card" aria-labelledby="placeName">
+      <div class="hero-main">
+        <div class="place-line">
+          <h1 id="placeName">Loading…</h1>
+          <span id="placeRegion" class="place-region"></span>
+        </div>
+        <p id="localTime" class="local-time">—</p>
+
+        <div class="condition-line">
+          <div id="heroIcon" class="hero-icon" aria-hidden="true"></div>
+          <div>
+            <div class="temp-row">
+              <span id="tempNow" class="temp-now">--°</span>
+              <span id="tempUnit" class="temp-unit">C</span>
+            </div>
+            <p id="conditionText" class="condition-text">Fetching live conditions…</p>
+            <p id="tempRange" class="temp-range">Today: --° / --°</p>
+          </div>
+        </div>
+
+        <div class="hero-pills">
+          <span class="pill"><span id="feelsPill">Feels like --°</span></span>
+          <span class="pill"><span id="updatedPill">Waiting for data</span></span>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="sun-card">
+          <div class="sun-heading">
+            <span>Sun path</span>
+            <span id="dayLength" class="muted">—</span>
+          </div>
+          <svg class="sun-arc" viewBox="0 0 240 110" role="img" aria-label="Sun position between sunrise and sunset">
+            <path d="M12 96 Q120 -14 228 96" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="2" stroke-dasharray="4 6"/>
+            <line x1="8" y1="100" x2="232" y2="100" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+            <circle id="sunDot" cx="120" cy="24" r="8" fill="var(--accent)" />
+            <circle id="sunGlow" cx="120" cy="24" r="16" fill="var(--accent)" opacity=".18"/>
+          </svg>
+          <div class="sun-times">
+            <div><span class="muted">Sunrise</span><strong id="sunrise">—</strong></div>
+            <div><span class="muted">Sunset</span><strong id="sunset">—</strong></div>
+          </div>
+        </div>
+        <div class="wind-card">
+          <div class="wind-compass" aria-hidden="true">
+            <span class="compass-n">N</span><span class="compass-e">E</span><span class="compass-s">S</span><span class="compass-w">W</span>
+            <svg viewBox="0 0 80 80"><g id="windNeedle"><path d="M40 9 34 44h12L40 9Z" fill="var(--accent)"/><path d="M40 71 34 44h12L40 71Z" fill="rgba(255,255,255,.22)"/></g><circle cx="40" cy="40" r="4" fill="#fff"/></svg>
+          </div>
+          <div>
+            <span class="muted">Wind direction</span>
+            <strong id="windDir">—</strong>
+            <span id="windDirDeg" class="muted small">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="metrics" class="metrics" aria-label="Current weather details"></section>
+
+    <section class="card chart-card" aria-labelledby="hourlyTitle">
+      <div class="card-head">
+        <div>
+          <h2 id="hourlyTitle">Next 24 hours</h2>
+          <p class="muted">Temperature trend with rain probability</p>
+        </div>
+        <div class="legend">
+          <span><i class="dot temp-dot"></i>Temperature</span>
+          <span><i class="dot rain-dot"></i>Rain chance</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="hourlyChart" height="240" role="img" aria-label="Hourly temperature and precipitation probability chart"></canvas>
+        <div id="chartTooltip" class="chart-tooltip" hidden></div>
+      </div>
+      <div id="hourlyStrip" class="hourly-strip" aria-label="Hourly forecast details"></div>
+    </section>
+
+    <div class="lower-grid">
+      <section class="card daily-card" aria-labelledby="dailyTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="dailyTitle">7-day forecast</h2>
+            <p class="muted">Highs, lows and rain chance</p>
+          </div>
+        </div>
+        <div id="dailyList" class="daily-list"></div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="card air-card" aria-labelledby="airTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="airTitle">Air quality</h2>
+              <p class="muted">US AQI · Open-Meteo</p>
+            </div>
+          </div>
+          <div class="aqi-top">
+            <strong id="aqiValue">--</strong>
+            <span id="aqiLabel" class="aqi-label">Loading…</span>
+          </div>
+          <div class="aqi-track"><span id="aqiFill"></span></div>
+          <div class="aqi-scale"><span>Good</span><span>Unhealthy</span></div>
+          <div class="aqi-details">
+            <div><span class="muted">PM2.5</span><strong id="pm25">—</strong></div>
+            <div><span class="muted">PM10</span><strong id="pm10">—</strong></div>
+          </div>
+        </section>
+
+        <section class="card insight-card" aria-labelledby="insightTitle">
+          <div class="card-head"><h2 id="insightTitle">At a glance</h2></div>
+          <div id="insights" class="insights"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <p>Live data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · No API key, no account, no tracking.</p>
+      <p>Built by <a href="https://github.com/asamullahesafzai" target="_blank" rel="noopener noreferrer">Asamullah</a> · <a href="https://github.com/asamullahesafzai/weather-dashboard" target="_blank" rel="noopener noreferrer">Source</a></p>
+    </footer>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
