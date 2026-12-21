@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://asamullahesafzai.github.io/weather-dashboard/sitemap.xml
