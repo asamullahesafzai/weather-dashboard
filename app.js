@@ -222,7 +222,7 @@ function showError(message) {
   $('#errorPanel').hidden = false;
 }
 
-async function fetchJSON(url, timeoutMs = 15000) {
+async function fetchJSON(url, timeoutMs = 30000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -298,7 +298,7 @@ async function loadPlace(place, silent = false) {
   try {
     const [forecastResult, airResult] = await Promise.allSettled([
       fetchJSON(`${ENDPOINTS.forecast}?${params}`),
-      fetchJSON(`${ENDPOINTS.air}?${airParams}`, 12000)
+      fetchJSON(`${ENDPOINTS.air}?${airParams}`, 20000)
     ]);
     if (requestId !== state.requestId) return;
     if (forecastResult.status !== 'fulfilled') throw forecastResult.reason || new Error('Forecast request failed');
@@ -310,7 +310,7 @@ async function loadPlace(place, silent = false) {
   } catch (error) {
     if (requestId !== state.requestId) return;
     showError(error && error.name === 'AbortError'
-      ? 'The weather service took too long to respond.'
+      ? 'The weather service took too long. Tap Retry to try again.'
       : 'Unable to reach the weather service right now.');
   } finally {
     if (requestId === state.requestId) setLoading(false);
@@ -882,7 +882,7 @@ function selectSuggestion(index) {
 async function runSearch(query) {
   const sequence = ++state.geoSeq;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 9000);
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const params = new URLSearchParams({ name: query, count: '6', language: 'en', format: 'json' });
     const response = await fetch(`${ENDPOINTS.geocode}?${params}`, { signal: controller.signal });
